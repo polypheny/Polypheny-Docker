@@ -27,3 +27,6 @@ if [ -n $CREATE_CERTS_WITH_PW ]; then
     echo "$CERTS_DIR is not empty. Not creating certs."
   fi
 fi
+mkdir -p /.polypheny/certs/localhost
+cp -r $CERTS_DIR/* /.polypheny/certs/localhost
+sleep  10 && java -jar polypheny.jar &

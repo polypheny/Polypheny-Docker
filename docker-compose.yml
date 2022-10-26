@@ -1,35 +1,18 @@
-x-sharedConfig: &sharedConfig
-  logging:
-    driver: "json-file"
-    options:
-      max-size: "500k"
-      max-file: "10"
-
-x-sharedDeployConfig: &sharedDeployConfig
-      resources:
-        limits:
-          cpus: '0.5'
-          memory: 150M
-        reservations:
-          cpus: '0.1'
-          memory: 10M
-
 version: "3.4"
 
 services:
   remote-api:
-    <<: *sharedConfig
-    build: .
+    build:
+      dockerfile: Dockerfile
     ports:
-     - 8443:443
+     - 2376:443
+     - 80:80
+     - 8080:8080
+     - 8081:8081
+     - 8082:8082
     environment:
      - CREATE_CERTS_WITH_PW=supersecret
-     - CERT_HOSTNAME=abc.127.0.0.1.nip.io
+     - CERT_HOSTNAME=localhost
     volumes:
-     - ./certs:/data/certs
+     - ${POLYPHENY_HOME:-~}/.polypheny/certs/localhost:/data/certs
      - /var/run/docker.sock:/var/run/docker.sock:ro
-    deploy:
-      <<: *sharedDeployConfig
-      placement:
-        constraints:
-          - node.role == manager

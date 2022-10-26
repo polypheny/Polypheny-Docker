@@ -10,3 +10,4 @@ tmp
 test/target
 test/.settings
 *.iml
+*.jar
