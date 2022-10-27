@@ -7,9 +7,10 @@ COPY resources/create-certs.sh /script/create-certs.sh
 COPY resources/nginx-cert.conf /etc/nginx/nginx.conf
 COPY resources/entrypoint.sh /docker-entrypoint.d/30_entrypoint.sh
 
-COPY resources/copy-certs-start.sh /script/copy-certs-start.sh
+COPY resources/create-config.sh /script/create-config.sh
 
-RUN chmod +x /script/create-certs.sh /docker-entrypoint.d/30_entrypoint.sh
+
+RUN chmod +x /script/create-config.sh /script/create-certs.sh /docker-entrypoint.d/30_entrypoint.sh
 
 ENV CREATE_CERTS_WITH_PW="topsecretSecret123" \
     CERTS_DIR=/data/certs \
