@@ -19,7 +19,7 @@ jobs:
                     excludes: prerelease, draft
 
             -   name: Download a file or ${{ steps.release.outputs.release }}
-                run: curl https://github.com/polypheny/Polypheny-DB/releases/download/v${{ steps.release.output.release }}/Polypheny-${{ steps.release.output.release }}.jar -o polypheny.jar
+                run: curl https://github.com/polypheny/Polypheny-DB/releases/download/v${{ steps.release.outputs.release }}/Polypheny-${{ steps.release.outputs.release }}.jar -o polypheny.jar
 
             -
                 name: Set up QEMU
@@ -34,13 +34,13 @@ jobs:
                     username: polypheny
                     password: ${{ secrets.DOCKERHUB_ACCESS_TOKEN }}
             -
-                name: Build and push ${{steps.release.output.release}}
+                name: Build and push ${{steps.release.outputs.release}}
                 uses: docker/build-push-action@v3
                 with:
                     context: .
                     platforms: linux/amd64,linux/arm64
                     push: true
-                    tags: polypheny/polypheny:latest, polypheny/polypheny:${{ steps.release.output.release }}  # ${{ github.ref_name }}"
+                    tags: polypheny/polypheny:latest, polypheny/polypheny:${{ steps.release.outputs.release }}  # ${{ github.ref_name }}"
             #-
                 # name: Update repo description
                 # uses: peter-evans/dockerhub-description@v2
