@@ -39,7 +39,7 @@ jobs:
                     context: .
                     platforms: linux/amd64,linux/arm64
                     push: true
-                    tags: polypheny/polypheny:latest, polypheny/polypheny:${{github.event.issues.title}}  # ${{ github.ref_name }}"
+                    tags: polypheny/polypheny:latest, polypheny/polypheny:${{ github.event.issue.title }}  # ${{ github.ref_name }}"
             #-
                 # name: Update repo description
                 # uses: peter-evans/dockerhub-description@v2
