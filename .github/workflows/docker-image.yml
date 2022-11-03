@@ -11,8 +11,15 @@ jobs:
             -   name: Checkout
                 uses: actions/checkout@v3
 
-            -   name: Download a file or ${{ github.event.issue.title }}
-                run: curl https://github.com/polypheny/Polypheny-DB/releases/download/v${{ github.event.issue.title }}/Polypheny-${{ github.event.issue.title }}.jar -o polypheny.jar
+            -   id: release
+                uses: pozetroninc/github-action-get-latest-release@master
+                with:
+                    owner: polypheny
+                    repo: Polypheny-DB
+                    excludes: prerelease, draft
+
+            -   name: Download a file or ${{ steps.release.output.release }}
+                run: curl https://github.com/polypheny/Polypheny-DB/releases/download/v${{ steps.release.output.release }}/Polypheny-${{ steps.release.output.release }}.jar -o polypheny.jar
 
             -
                 name: Set up QEMU
@@ -27,13 +34,13 @@ jobs:
                     username: polypheny
                     password: ${{ secrets.DOCKERHUB_ACCESS_TOKEN }}
             -
-                name: Build and push ${{github.event.issues.title}}
+                name: Build and push ${{steps.release.output.release}}
                 uses: docker/build-push-action@v3
                 with:
                     context: .
                     platforms: linux/amd64,linux/arm64
                     push: true
-                    tags: polypheny/polypheny:latest, polypheny/polypheny:${{ github.event.issue.title }}  # ${{ github.ref_name }}"
+                    tags: polypheny/polypheny:latest, polypheny/polypheny:${{ steps.release.output.release }}  # ${{ github.ref_name }}"
             #-
                 # name: Update repo description
                 # uses: peter-evans/dockerhub-description@v2
