@@ -18,7 +18,7 @@ jobs:
                     repo: Polypheny-DB
                     excludes: prerelease, draft
 
-            -   name: Download a file or ${{ steps.release.output.release }}
+            -   name: Download a file or ${{ steps.release.outputs.release }}
                 run: curl https://github.com/polypheny/Polypheny-DB/releases/download/v${{ steps.release.output.release }}/Polypheny-${{ steps.release.output.release }}.jar -o polypheny.jar
 
             -
