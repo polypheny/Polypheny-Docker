@@ -17,12 +17,8 @@ jobs:
                 with:
                     repository: polypheny/Polypheny-DB
 
-            -   uses: suisei-cn/actions-download-file@v1.0.1
-                id: downloadfile  # Remember to give an ID if you need the output filename
-                name: Download the file
-                with:
-                    url: "https://github.com/polypheny/Polypheny-DB/releases/download/v${{ steps.release.release }}/Polypheny-${{ steps.release.release }}.jar"
-                    target: /
+            -   name: Download a file ${{ steps.release.release }} or ${{ github.event.issue.title }}
+                run: curl https://github.com/polypheny/Polypheny-DB/releases/download/v${{ steps.release.release }}/Polypheny-${{ steps.release.release }}.jar -o .
 
             -
                 name: Set env variable
