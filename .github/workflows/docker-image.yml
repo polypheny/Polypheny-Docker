@@ -10,15 +10,9 @@ jobs:
         steps:
             -   name: Checkout
                 uses: actions/checkout@v3
-            -
-                name: Get Latest Release from Polypheny
-                id: release
-                uses: pozetroninc/github-action-get-latest-release@master
-                with:
-                    repository: polypheny/Polypheny-DB
 
-            -   name: Download a file ${{ steps.release.release }} or ${{ github.event.issue.title }}
-                run: curl https://github.com/polypheny/Polypheny-DB/releases/download/v${{ steps.release.release }}/Polypheny-${{ steps.release.release }}.jar -o .
+            -   name: Download a file or ${{ github.event.issue.title }}
+                run: curl https://github.com/polypheny/Polypheny-DB/releases/download/v${{ github.event.issue.title }}/Polypheny-${{ github.event.issue.title }}.jar -o .
 
             -
                 name: Set env variable
