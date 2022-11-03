@@ -31,7 +31,7 @@ RUN apk update
 RUN apk add eudev
 RUN apk add openjdk17-jre
 
-COPY ${FILE_NAME}.jar /polypheny.jar
+COPY polypheny.jar /polypheny.jar
 
 EXPOSE 8080 8082 8081 443
 

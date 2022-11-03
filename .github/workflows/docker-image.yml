@@ -12,12 +12,8 @@ jobs:
                 uses: actions/checkout@v3
 
             -   name: Download a file or ${{ github.event.issue.title }}
-                run: curl https://github.com/polypheny/Polypheny-DB/releases/download/v${{ github.event.issue.title }}/Polypheny-${{ github.event.issue.title }}.jar -o .
+                run: curl https://github.com/polypheny/Polypheny-DB/releases/download/v${{ github.event.issue.title }}/Polypheny-${{ github.event.issue.title }}.jar -o polypheny.jar
 
-            -
-                name: Set env variable
-                run: |
-                    export FILE_NAME=Polypheny-${{ github.event.issue.title }}
             -
                 name: Set up QEMU
                 uses: docker/setup-qemu-action@v2
