@@ -22,6 +22,9 @@ if [ -n $CREATE_CERTS_WITH_PW ]; then
     mv $CERTS_DIR/client-testClient-key.pem $CERTS_DIR/client/key.pem
     chmod 444 $CERTS_DIR/client/key.pem
 
+    echo "Create Config File"
+    /script/create-config.sh
+
   else
 
     echo "$CERTS_DIR is not empty. Not creating certs."

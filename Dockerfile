@@ -12,8 +12,6 @@ COPY resources/create-config.sh /script/create-config.sh
 
 RUN chmod +x /script/create-config.sh /script/create-certs.sh /docker-entrypoint.d/30_entrypoint.sh
 
-RUN /script/create-config.sh
-
 ENV CREATE_CERTS_WITH_PW="topsecretSecret123" \
     CERTS_DIR=/data/certs \
     CERT_HOSTNAME="localhost" \
