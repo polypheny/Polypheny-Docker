@@ -18,8 +18,15 @@ jobs:
                     repo: Polypheny-DB
                     excludes: prerelease, draft
 
-            -   name: Download a file or ${{ steps.release.outputs.release }}
-                run: curl https://github.com/polypheny/Polypheny-DB/releases/download/v${{ steps.release.outputs.release }}/Polypheny-${{ steps.release.outputs.release }}.jar -o polypheny.jar
+            -   uses: robinraju/release-downloader@v1.6
+                with:
+                    repository: "polypheny/Polypheny-DB"
+                    latest: true
+                    fileName: "*.jar"
+
+            -   name: Rename Jar
+                run: |
+                    mv Polypheny-${{steps.release.outputs.release}}.jar polypheny.jar
 
             -
                 name: Set up QEMU
