@@ -20,13 +20,14 @@ jobs:
                     fileName: "*.jar"
 
             -   name: Adjust variable
+                id: adjusted
                 run: |
                     TAG=${{ steps.download-release.outputs.tag_name }}
-                    echo "VERSION=${TAG#v}" >> $GITHUB_ENV
+                    echo "version=${TAG#v}" >> $GITHUB_OUTPUT
 
             -   name: Rename Jar
                 run: |
-                    mv Polypheny-$VERSION.jar polypheny.jar
+                    mv Polypheny-${{ steps.adjusted.outputs.version }}.jar polypheny.jar
 
             -
                 name: Set up QEMU
@@ -41,13 +42,13 @@ jobs:
                     username: polypheny
                     password: ${{ secrets.DOCKERHUB_ACCESS_TOKEN }}
             -
-                name: Build and push $VERSION
+                name: Build and push ${{ steps.adjusted.outputs.version }}
                 uses: docker/build-push-action@v3
                 with:
                     context: .
                     platforms: linux/amd64,linux/arm64
                     push: true
-                    tags: polypheny/polypheny:latest, polypheny/polypheny:${{ steps.download-release.outputs.tag_name#v }}  # ${{ github.ref_name }}"
+                    tags: polypheny/polypheny:latest, polypheny/polypheny:${{ steps.adjusted.outputs.version }}  # ${{ github.ref_name }}"
             #-
                 # name: Update repo description
                 # uses: peter-evans/dockerhub-description@v2
