@@ -1,6 +1,7 @@
 mkdir -p /.polypheny/config
 
+echo "Create config folder"
+
 cat > /.polypheny/config/polypheny.conf << EOF
-"runtime/webuiServerPort"=$UI_PORT
 "docker/useDockerNetwork"=true
 EOF
