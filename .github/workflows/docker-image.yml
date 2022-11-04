@@ -18,7 +18,9 @@ jobs:
                     repo: Polypheny-DB
                     excludes: prerelease, draft
 
-            -   uses: robinraju/release-downloader@v1.6
+            -
+                id: download-release
+                uses: robinraju/release-downloader@v1.6
                 with:
                     repository: "polypheny/Polypheny-DB"
                     latest: true
@@ -26,7 +28,7 @@ jobs:
 
             -   name: Rename Jar
                 run: |
-                    mv Polypheny-${{steps.release.outputs.release}}.jar polypheny.jar
+                    mv Polypheny-${{ steps.download-release.outputs.tag_name }}.jar polypheny.jar
 
             -
                 name: Set up QEMU
@@ -41,13 +43,13 @@ jobs:
                     username: polypheny
                     password: ${{ secrets.DOCKERHUB_ACCESS_TOKEN }}
             -
-                name: Build and push ${{steps.release.outputs.release}}
+                name: Build and push ${{ steps.download-release.outputs.tag_name }}
                 uses: docker/build-push-action@v3
                 with:
                     context: .
                     platforms: linux/amd64,linux/arm64
                     push: true
-                    tags: polypheny/polypheny:latest, polypheny/polypheny:${{ steps.release.outputs.release }}  # ${{ github.ref_name }}"
+                    tags: polypheny/polypheny:latest, polypheny/polypheny:${{ steps.download-release.outputs.tag_name }}  # ${{ github.ref_name }}"
             #-
                 # name: Update repo description
                 # uses: peter-evans/dockerhub-description@v2
