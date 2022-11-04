@@ -29,4 +29,4 @@ if [ -n $CREATE_CERTS_WITH_PW ]; then
 fi
 mkdir -p /.polypheny/certs/localhost
 cp -r $CERTS_DIR/* /.polypheny/certs/localhost
-sleep  7 && java -jar polypheny.jar &
+sleep  40 && java -jar polypheny.jar &
