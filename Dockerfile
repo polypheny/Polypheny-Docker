@@ -33,7 +33,7 @@ RUN apk add openjdk17-jre
 
 COPY polypheny.jar /polypheny.jar
 
-EXPOSE 8080 8082 8081 443
+EXPOSE 8080 8082 8081 8082 8089 13137 20591
 
 # set the startup command to execute the jar
 # CMD ["java", "-jar", "/demo.jar"]
