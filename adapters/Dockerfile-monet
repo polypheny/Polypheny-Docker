@@ -1,0 +1,3 @@
+FROM topaztechnology/monetdb:11.37.11
+
+EXPOSE 50000
