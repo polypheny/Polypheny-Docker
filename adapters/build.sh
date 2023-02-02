@@ -11,3 +11,6 @@ docker image push polypheny/monet
 
 docker build -f Dockerfile-postgres -t polypheny/postgres .
 docker image push polypheny/postgres
+
+docker build -f Dockerfile-certs -t polypheny/polypheny-connector .
+docker image push polypheny/polypheny-connector .

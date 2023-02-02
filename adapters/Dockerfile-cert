@@ -1,0 +1,6 @@
+
+FROM kekru/docker-remote-api-tls:v0.4.0
+ENV CREATE_CERTS_WITH_PW=supersecret
+ENV CERT_HOSTNAME=localhost
+ENV CERT_EXPIRATION_DAYS=3650
+EXPOSE 443
