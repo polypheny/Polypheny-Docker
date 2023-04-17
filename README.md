@@ -1,3 +1,20 @@
+# Manual Build of Docker Image
+
+- Create ShadowJar
+- Place Jar in this folder
+- Create builder for target systems
+```
+docker buildx create --use
+docker buildx build --platform=linux/amd64,linux/arm64 .
+```
+
+- Build images and push
+```
+docker buildx build --platform linux/amd64,linux/arm64 -t polypheny/polypheny:latest -t polypheny/polypheny:0.9.0 . --push
+```
+
+
+
 # Docker Remote API with TLS client authentication via container
 
 This images makes you publish your Docker Remote API by a container.
