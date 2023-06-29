@@ -1,0 +1,7 @@
+jupyter_server
+ipykernel
+pandas
+matplotlib
+seaborn
+scipy
+ipython-polypheny
