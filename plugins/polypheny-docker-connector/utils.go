@@ -1,0 +1,185 @@
+package main
+
+import (
+	"crypto/ed25519"
+	"crypto/hmac"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"log"
+	"math/big"
+	"os"
+	"time"
+)
+
+const keyFile = "/data/key.pem"
+const certFile = "/data/cert.pem"
+const clientCertFile = "/data/client.pem"
+const paramCacheFile = "/data/param_cache"
+
+func saveToFile(filename string, data []byte) error {
+	f, err := os.OpenFile(filename, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0600)
+
+	if err != nil {
+		return err
+	}
+
+	_, err = f.Write(data)
+
+	return err
+}
+
+func saveEncodePem(filename string, description string, extraFlags int, data []byte) error {
+	f, err := os.OpenFile(filename, os.O_CREATE|os.O_WRONLY|extraFlags, 0600)
+
+	if err != nil {
+		return err
+	}
+
+	pemdata := pem.EncodeToMemory(&pem.Block{Type: description, Bytes: data})
+	f.Write(pemdata)
+	f.Close()
+
+	return nil
+}
+
+func loadFile(filename string) ([]byte, error) {
+	f, err := os.Open(filename)
+
+	if err != nil {
+		return nil, err
+	}
+
+	defer f.Close()
+
+	return io.ReadAll(f)
+}
+
+func loadDecodePem(filename string, description string) ([]byte, error) {
+	content, err := loadFile(filename)
+
+	if err != nil {
+		return nil, err
+	}
+
+	block, rem := pem.Decode(content)
+
+	if block == nil || len(rem) != 0 {
+		return nil, fmt.Errorf("Expected exactly one PEM encoded block")
+	}
+
+	if block.Type != description {
+		return nil, fmt.Errorf("Expected block of type %s", description)
+	}
+
+	return block.Bytes, nil
+}
+
+func generateAndSaveKeypair() {
+	pk, sk, err := ed25519.GenerateKey(rand.Reader)
+
+	if err != nil {
+		log.Fatal("Error generating key: ", err)
+	}
+
+	crt := x509.Certificate{
+		Version:      3,
+		SerialNumber: big.NewInt(0),
+		NotBefore:    time.Now(),
+		NotAfter:     time.Now().Add(time.Hour * 24 * 365 * 10),
+		Issuer:       pkix.Name{CommonName: "polypheny-docker-connector"},
+		Subject:      pkix.Name{CommonName: "polypheny-docker-connector"},
+	}
+
+	derkey, err := x509.MarshalPKCS8PrivateKey(sk)
+
+	der, err := x509.CreateCertificate(rand.Reader, &crt, &crt, pk, sk)
+
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	err = saveEncodePem(keyFile, "PRIVATE KEY", os.O_EXCL, derkey)
+
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	err = saveEncodePem(certFile, "CERTIFICATE", os.O_EXCL, der)
+
+	if err != nil {
+		log.Fatal(err)
+	}
+}
+
+func loadKeyPair() (*tls.Certificate, error) {
+	keyPem, err := loadFile(keyFile)
+
+	if err != nil {
+		return nil, err
+	}
+
+	certPem, err := loadFile(certFile)
+
+	if err != nil {
+		return nil, err
+	}
+
+	cc, err := tls.X509KeyPair(certPem, keyPem)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &cc, nil
+}
+
+func generateOrLoadKeypair() (*tls.Certificate, error) {
+	// We check for the keyFile to know if we have to generate a keypair.
+	// generateAndSaveKeypair uses O_EXCL to create the file, so even when
+	// two processes should call the function, one will fail.  Because of
+	// the setup with docker, there should be no two main processes anyways
+	_, err := os.Open(keyFile)
+
+	if err != nil {
+		if !errors.Is(err, fs.ErrNotExist) {
+			return nil, err
+		}
+		generateAndSaveKeypair()
+	}
+
+	return loadKeyPair()
+}
+
+// returns true if the server was started with the same parameters before
+func checkAndCacheParameters(params string) bool {
+	newParams := sha256.Sum256([]byte(params))
+
+	old, err := loadFile(paramCacheFile)
+
+	if err != nil {
+		err = saveToFile(paramCacheFile, newParams[:])
+		if err != nil {
+			log.Fatal(err)
+		}
+		return false
+	}
+
+	// This can only happen if we start a new container with an old volume
+	if !hmac.Equal(old, newParams[:]) {
+		err = saveToFile(paramCacheFile, newParams[:])
+		if err != nil {
+			log.Fatal(err)
+		}
+		return false
+	}
+
+	return true
+}
