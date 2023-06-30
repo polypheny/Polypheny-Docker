@@ -28,6 +28,7 @@ jobs:
         name: Build Installer on Linux
         runs-on: ubuntu-latest
         strategy:
+            fail-fast: true
             matrix:
                 plugin: ${{fromJson(needs.setup.outputs.matrix)}}
         outputs:
