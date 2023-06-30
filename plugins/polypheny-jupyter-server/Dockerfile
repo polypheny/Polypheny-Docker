@@ -3,7 +3,7 @@
 FROM jupyter/docker-stacks-foundation
 
 COPY --chown=${NB_UID}:${NB_GID} requirements.txt /tmp/
-RUN sudo apt-get install gcc python3-dev
+RUN apt install gcc python3-dev
 RUN pip install --no-cache-dir --requirement /tmp/requirements.txt && \
     rm -rf /tmp/requirements.txt &&\
     fix-permissions "${CONDA_DIR}" && \
