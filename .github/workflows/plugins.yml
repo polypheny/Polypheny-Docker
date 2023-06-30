@@ -64,7 +64,7 @@ jobs:
                     username: polypheny
                     password: ${{ secrets.DOCKERHUB_ACCESS_TOKEN }}
 
-            -   name: Build and push ${{ steps.extract-release-notes.outputs.version }}
+            -   name: ${{ steps.extract-release-notes.outputs.version }} Build & Push 
                 uses: docker/build-push-action@v4
                 with:
                     context: "{{defaultContext}}:${{ matrix.plugin }}"
@@ -75,7 +75,7 @@ jobs:
             -   name: Update Docker Hub Description
                 uses: peter-evans/dockerhub-description@v3
                 with:
-                      username: polypheny
-                      password: ${{ secrets.DOCKERHUB_ACCESS_TOKEN }}
-                      repository: polypheny/${{ matrix.plugin }}
-                      readme-filepath: ./plugins/${{ matrix.plugin }}/README.md
+                    username: polypheny
+                    password: ${{ secrets.DOCKERHUB_ACCESS_TOKEN }}
+                    repository: polypheny/${{ matrix.plugin }}
+                    readme-filepath: ./plugins/${{ matrix.plugin }}/README.md
