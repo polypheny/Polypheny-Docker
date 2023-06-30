@@ -60,15 +60,15 @@ jobs:
             -   name: ${{ steps.extract-release-notes.outputs.version }} Build & Push 
                 uses: docker/build-push-action@v4
                 with:
-                    context: "{{defaultContext}}:${{ matrix.folder }}/${{ matrix.name }}"
+                    context: "{{defaultContext}}:${{ inputs.folder }}/${{ inputs.name }}"
                     platforms: linux/amd64,linux/arm64
                     push: true
-                    tags: polypheny/${{ matrix.name }}:latest # ${{ github.ref_name }}"
+                    tags: polypheny/${{ inputs.name }}:latest # ${{ github.ref_name }}"
             
             -   name: Update Docker Hub Description
                 uses: peter-evans/dockerhub-description@v3
                 with:
                     username: polypheny
                     password: ${{ secrets.DOCKERHUB_ACCESS_TOKEN }}
-                    repository: polypheny/${{ matrix.name }}
-                    readme-filepath: ./${{ matrix.folder }}/${{ matrix.name }}/README.md
+                    repository: polypheny/${{ inputs.name }}
+                    readme-filepath: ./${{ inputs.folder }}/${{ inputs.name }}/README.md
