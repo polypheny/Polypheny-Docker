@@ -5,7 +5,7 @@ FROM jupyter/docker-stacks-foundation
 COPY --chown=${NB_UID}:${NB_GID} requirements.txt /tmp/
 USER 0
 RUN apt update &&\
-    apt install gcc python3-dev
+    apt install -y gcc python3-dev
 
 RUN pip install --no-cache-dir --requirement /tmp/requirements.txt &&\
     rm -rf /tmp/requirements.txt &&\
