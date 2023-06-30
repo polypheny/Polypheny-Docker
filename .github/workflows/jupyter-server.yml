@@ -2,6 +2,10 @@ name: Plugin Jupyter Server
 
 on:
     workflow_dispatch:
+        inputs:
+            version:
+                required: true
+                type: string
 
 
 jobs:
@@ -10,4 +14,5 @@ jobs:
         with:
             folder: plugins
             name: polypheny-jupyter-server
+            version: ${{ inputs.version }}
         secrets: inherit

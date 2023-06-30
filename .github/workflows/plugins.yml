@@ -9,6 +9,9 @@ on:
             name:
                 required: true
                 type: string
+            version:
+                required: true
+                type: string
     
     workflow_dispatch:
         inputs:
@@ -16,6 +19,9 @@ on:
                 required: true
                 type: string
             name:
+                required: true
+                type: string
+            version:
                 required: true
                 type: string
 
@@ -64,7 +70,7 @@ jobs:
                     context: "{{defaultContext}}:${{ inputs.folder }}/${{ inputs.name }}"
                     platforms: linux/amd64,linux/arm64
                     push: true
-                    tags: polypheny/${{ inputs.name }}:latest # ${{ github.ref_name }}"
+                    tags: polypheny/${{ inputs.name }}:${{ inputs.version }} # ${{ github.ref_name }}"
             
             -   name: Update Docker Hub Description
                 uses: peter-evans/dockerhub-description@v3

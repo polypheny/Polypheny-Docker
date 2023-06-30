@@ -2,6 +2,9 @@ name: Plugin Docker Connector
 
 on:
     workflow_dispatch:
+        version:
+                required: true
+                type: string
 
 
 jobs:
@@ -10,4 +13,5 @@ jobs:
         with:
             folder: plugins
             name: polypheny-docker-connector
+            version: ${{ inputs.version }}
         secrets: inherit
