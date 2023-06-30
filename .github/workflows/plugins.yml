@@ -53,6 +53,10 @@ jobs:
                     version: latest
                     platform: x64
 
+            -   name: Install Dep
+                run: |
+                    pip install psutil
+
             # EXTRACT RELEASE NOTES
             -   id: extract-release-notes
                 name: Extract release notes and version
@@ -89,4 +93,4 @@ jobs:
                     username: polypheny
                     password: ${{ secrets.DOCKERHUB_ACCESS_TOKEN }}
                     repository: polypheny/${{ matrix.plugin }}
-                    readme-filepath: ./plugins${{ matrix.plugin }}/README.md
+                    readme-filepath: ./plugins/${{ matrix.plugin }}/README.md
