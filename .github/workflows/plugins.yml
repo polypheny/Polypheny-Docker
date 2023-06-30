@@ -1,4 +1,4 @@
-name: Docker Hub Plugins Image Build
+name: Generic Docker Hub Image Build
 
 on:
     workflow_call:
