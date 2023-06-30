@@ -1,0 +1,74 @@
+name: Docker Hub Plugins Image Build
+
+on:
+    workflow_call:
+        inputs:
+            folder:
+                required: true
+                type: string
+            name:
+                required: true
+                type: string
+    workflow_dispatch:
+        inputs:
+            folder:
+                required: true
+                type: string
+            name:
+                required: true
+                type: string
+
+
+jobs:
+    build:
+        name: Build ${{ matrix.name }}
+        runs-on: ubuntu-latest
+        outputs:
+            changes: ${{ steps.extract-release-notes.outputs.changes }}
+            version: ${{ steps.extract-release-notes.outputs.version }}
+        steps:
+
+            # SETUP BUILD ENVIRONMENT
+            -   id: checkout-code
+                name: Checkout code
+                uses: actions/checkout@v3
+                with:
+                    ref: deploy-test
+
+            # EXTRACT RELEASE NOTES
+            -   id: extract-release-notes
+                name: Extract release notes and version
+                uses: mindsers/changelog-reader-action@v2
+                with:
+                    validation_level: warn
+                    # version: ${{ steps.tag_name.outputs.current_version }} empty on purpose default to last not unreleased
+                    path: ./${{ inputs.folder }}/${{ inputs.name }}/CHANGELOG.md
+
+        
+            -   name: Set up QEMU
+                uses: docker/setup-qemu-action@v2
+                
+            -   name: Set up Docker Buildx
+                uses: docker/setup-buildx-action@v2
+
+            -   name: Login to Docker Hub
+                uses: docker/login-action@v2
+                with:
+                    username: polypheny
+                    password: ${{ secrets.DOCKERHUB_ACCESS_TOKEN }}
+
+            -   name: ${{ steps.extract-release-notes.outputs.version }} Build & Push 
+                uses: docker/build-push-action@v4
+                with:
+                    context: "{{defaultContext}}:${{ matrix.folder }}/${{ matrix.name }}"
+                    platforms: linux/amd64,linux/arm64
+                    push: true
+                    tags: polypheny/${{ matrix.name }}:latest # ${{ github.ref_name }}"
+            
+            -   name: Update Docker Hub Description
+                uses: peter-evans/dockerhub-description@v3
+                with:
+                    username: polypheny
+                    password: ${{ secrets.DOCKERHUB_ACCESS_TOKEN }}
+                    repository: polypheny/${{ matrix.name }}
+                    readme-filepath: ./${{ matrix.folder }}/${{ matrix.name }}/README.md
