@@ -4,9 +4,9 @@ FROM jupyter/docker-stacks-foundation
 
 COPY --chown=${NB_UID}:${NB_GID} requirements.txt /tmp/
 RUN pip install --no-cache-dir --requirement /tmp/requirements.txt && \
-    rm -rf /tmp/requirements.txt &&\
-    fix-permissions "${CONDA_DIR}" && \
-    fix-permissions "/home/${NB_USER}"
+    rm -rf /tmp/requirements.txt 
+    # fix-permissions "${CONDA_DIR}" && 
+    # fix-permissions "/home/${NB_USER}"
 
 ENV JUPYTER_PORT=8888
 EXPOSE $JUPYTER_PORT
