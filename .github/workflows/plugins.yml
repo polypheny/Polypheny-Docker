@@ -22,7 +22,7 @@ jobs:
             -   id: matrix
                 # todo grab automaticly
                 run: |
-                    echo '::set-output name=value::[\"plugins\polypheny-docker-connector\", \"plugins\polypheny-jupyter-server\"]' 
+                    echo '::set-output name=value::["plugins/polypheny-docker-connector", "plugins/polypheny-jupyter-server"]' 
     build:
         needs: [ setup ]
         name: Build Installer on Linux
