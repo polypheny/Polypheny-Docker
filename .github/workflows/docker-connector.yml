@@ -1,0 +1,12 @@
+name: Plugin Docker Connector
+
+on:
+    workflow_dispatch:
+
+
+jobs:
+    call-workflow:
+        uses: Polypheny-Docker/deploy-test/.github/workflows/plugins.yml@test-deploy
+        with:
+            folder: plugins
+            name: polypheny-docker-connector

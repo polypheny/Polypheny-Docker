@@ -1,36 +1,20 @@
 name: Docker Hub Plugins Image Build
 
 on:
-    workflow_dispatch:
-    push:
-        branches: deploy-test
-        paths: ['plugins/**','.github/**']
+    workflow_call:
+        inputs:
+            folder:
+                required: true
+                type: string
+            name:
+                required: true
+                type: string
 
 
 jobs:
-    setup: 
-        runs-on: ubuntu-latest
-        outputs:
-            matrix: ${{ steps.matrix.outputs.value }}
-        steps:
-            # SETUP PROBE ENVITONMENT
-            -   id: checkout-code
-                name: Checkout code
-                uses: actions/checkout@v3
-                with:
-                    ref: deploy-test
-            -   id: matrix
-                # todo grab automaticly
-                run: |
-                    echo '::set-output name=value::["polypheny-docker-connector", "polypheny-jupyter-server"]' 
     build:
-        needs: [ setup ]
-        name: Build Installer on Linux
+        name: Build ${{ matrix.name }}
         runs-on: ubuntu-latest
-        strategy:
-            matrix:
-                plugin: ${{fromJson(needs.setup.outputs.matrix)}}
-            fail-fast: false    
         outputs:
             changes: ${{ steps.extract-release-notes.outputs.changes }}
             version: ${{ steps.extract-release-notes.outputs.version }}
@@ -50,7 +34,7 @@ jobs:
                 with:
                     validation_level: warn
                     # version: ${{ steps.tag_name.outputs.current_version }} empty on purpose default to last not unreleased
-                    path: ./plugins/${{ matrix.plugin }}/CHANGELOG.md
+                    path: ./${{ inputs.folder }}/${{ inputs.name }}/CHANGELOG.md
 
         
             -   name: Set up QEMU
@@ -68,15 +52,15 @@ jobs:
             -   name: ${{ steps.extract-release-notes.outputs.version }} Build & Push 
                 uses: docker/build-push-action@v4
                 with:
-                    context: "{{defaultContext}}:plugins/${{ matrix.plugin }}"
+                    context: "{{defaultContext}}:${{ matrix.folder }}/${{ matrix.name }}"
                     platforms: linux/amd64,linux/arm64
                     push: true
-                    tags: polypheny/${{ matrix.plugin }}:latest # ${{ github.ref_name }}"
+                    tags: polypheny/${{ matrix.name }}:latest # ${{ github.ref_name }}"
             
             -   name: Update Docker Hub Description
                 uses: peter-evans/dockerhub-description@v3
                 with:
                     username: polypheny
                     password: ${{ secrets.DOCKERHUB_ACCESS_TOKEN }}
-                    repository: polypheny/${{ matrix.plugin }}
-                    readme-filepath: ./plugins/${{ matrix.plugin }}/README.md
+                    repository: polypheny/${{ matrix.name }}
+                    readme-filepath: ./${{ matrix.folder }}/${{ matrix.name }}/README.md
