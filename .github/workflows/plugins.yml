@@ -22,7 +22,7 @@ jobs:
             -   id: matrix
                 # todo grab automaticly
                 run: |
-                    echo '::set-output name=value::["plugins/polypheny-docker-connector", "plugins/polypheny-jupyter-server"]' 
+                    echo '::set-output name=value::["polypheny-docker-connector", "polypheny-jupyter-server"]' 
     build:
         needs: [ setup ]
         name: Build Installer on Linux
@@ -60,7 +60,7 @@ jobs:
                 with:
                     validation_level: warn
                     # version: ${{ steps.tag_name.outputs.current_version }} empty on purpose default to last not unreleased
-                    path: ./${{ matrix.plugin }}/CHANGELOG.md
+                    path: ./plugins/${{ matrix.plugin }}/CHANGELOG.md
 
         
             -   name: Set up QEMU
@@ -78,7 +78,7 @@ jobs:
             -   name: ${{ steps.extract-release-notes.outputs.version }} Build & Push 
                 uses: docker/build-push-action@v4
                 with:
-                    context: "{{defaultContext}}:${{ matrix.plugin }}"
+                    context: "{{defaultContext}}:plugins/${{ matrix.plugin }}"
                     platforms: linux/amd64,linux/arm64
                     push: true
                     tags: polypheny/${{ matrix.plugin }}:latest # ${{ github.ref_name }}"
@@ -89,4 +89,4 @@ jobs:
                     username: polypheny
                     password: ${{ secrets.DOCKERHUB_ACCESS_TOKEN }}
                     repository: polypheny/${{ matrix.plugin }}
-                    readme-filepath: ./plugins/${{ matrix.plugin }}/README.md
+                    readme-filepath: ./plugins${{ matrix.plugin }}/README.md
