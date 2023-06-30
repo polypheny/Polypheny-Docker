@@ -1,0 +1,81 @@
+name: Docker Hub Plugins Image Build
+
+on:
+    workflow_dispatch:
+    push:
+        branches: deploy-test
+        paths: ['plugins/**']
+
+
+jobs:
+    setup: 
+        runs-on: ubuntu-latest
+        outputs:
+            matrix: ${{ steps.matrix.outputs.value }}
+        steps:
+            # SETUP PROBE ENVITONMENT
+            -   id: checkout-code
+                name: Checkout code
+                uses: actions/checkout@v3
+                with:
+                    ref: deploy-test
+            - id: matrix
+              # todo grab automaticly
+                run: |
+                    echo '::set-output name=value::[\"plugins\polypheny-docker-connector\", \"plugins\polypheny-jupyter-server\"]' 
+    build:
+        needs: [ setup ]
+        name: Build Installer on Linux
+        runs-on: ubuntu-latest
+        strategy:
+            matrix:
+                plugin: ${{fromJson(needs.setup.outputs.matrix)}}
+        outputs:
+            changes: ${{ steps.extract-release-notes.outputs.changes }}
+            version: ${{ steps.extract-release-notes.outputs.version }}
+        steps:
+
+            # SETUP BUILD ENVIRONMENT
+            -   id: checkout-code
+                name: Checkout code
+                uses: actions/checkout@v3
+                with:
+                    ref: deploy-test
+
+            # EXTRACT RELEASE NOTES
+            -   id: extract-release-notes
+                name: Extract release notes and version
+                uses: mindsers/changelog-reader-action@v2
+                with:
+                    validation_level: warn
+                    # version: ${{ steps.tag_name.outputs.current_version }} empty on purpose default to last not unreleased
+                    path: ./${{ matrix.plugin }}/CHANGELOG.md
+
+        
+            -   name: Set up QEMU
+                uses: docker/setup-qemu-action@v2
+                
+            -   name: Set up Docker Buildx
+                uses: docker/setup-buildx-action@v2
+
+            -   name: Login to Docker Hub
+                uses: docker/login-action@v2
+                with:
+                    username: polypheny
+                    password: ${{ secrets.DOCKERHUB_ACCESS_TOKEN }}
+
+            -   name: Build and push ${{ steps.extract-release-notes.outputs.version }}
+                uses: docker/build-push-action@v4
+                with:
+                    context: "{{defaultContext}}:${{ matrix.plugin }}"
+                    platforms: linux/amd64,linux/arm64
+                    push: true
+                    tags: polypheny/${{ matrix.plugin }}:latest # ${{ github.ref_name }}"
+            
+            -   name: Update Docker Hub Description
+                uses: peter-evans/dockerhub-description@v3
+                with:
+                      username: polypheny
+                      password: ${{ secrets.DOCKERHUB_ACCESS_TOKEN }}
+                      repository: polypheny/${{ matrix.plugin }}
+                      readme-filepath: ./plugins/${{ matrix.plugin }}/README.md
