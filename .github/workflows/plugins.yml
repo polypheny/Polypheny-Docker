@@ -56,8 +56,8 @@ jobs:
             -   name: Install Dep
                 run: |
                     pip install psutil
-                    apt update -y
-                    apt install -y gcc
+                    sudo apt update -y
+                    sudo apt install -y gcc
 
             # EXTRACT RELEASE NOTES
             -   id: extract-release-notes
