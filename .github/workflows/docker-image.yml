@@ -1,4 +1,4 @@
-name: Docker Hub Image Build
+name: Docker Hub Polyphey Image
 
 on:
     issues:

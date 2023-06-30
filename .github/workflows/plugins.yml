@@ -9,6 +9,10 @@ on:
             name:
                 required: true
                 type: string
+        
+        secrets:
+            DOCKERHUB_ACCESS_TOKEN:
+                required: true
     workflow_dispatch:
         inputs:
             folder:
