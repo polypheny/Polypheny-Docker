@@ -1,0 +1,12 @@
+name: Plugin Jupyter Server
+
+on:
+    workflow_dispatch:
+
+
+jobs:
+    call-workflow:
+        uses: ./.github/workflows/plugins.yml
+        with:
+            folder: plugins
+            name: polypheny-jupyter-server

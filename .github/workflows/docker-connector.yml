@@ -6,7 +6,7 @@ on:
 
 jobs:
     call-workflow:
-        uses: Polypheny-Docker/deploy-test/.github/workflows/plugins.yml@test-deploy
+        uses: ./.github/workflows/plugins.yml
         with:
             folder: plugins
             name: polypheny-docker-connector
