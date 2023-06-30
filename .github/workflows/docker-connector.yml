@@ -2,7 +2,8 @@ name: Plugin Docker Connector
 
 on:
     workflow_dispatch:
-        version:
+        inputs:
+            version:
                 required: true
                 type: string
 
