@@ -27,7 +27,6 @@ func main() {
 			}
 		}
 
-		log.Print("Server")
 		server(*cc)
 	} else if os.Args[1] == "handshake" {
 		if len(os.Args) != 3 {
@@ -42,8 +41,7 @@ func main() {
 		err := doHandshake(os.Args[2], *cc)
 
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "error during handshake: %v", err)
-			os.Exit(1)
+			log.Fatal(err)
 		}
 	} else {
 		fmt.Fprintf(os.Stderr, "Unknown command %s\n", os.Args[1])

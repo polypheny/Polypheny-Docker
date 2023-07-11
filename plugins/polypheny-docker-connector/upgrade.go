@@ -87,8 +87,8 @@ func checkUpgrade(req *proto.UpgradeRequest) (*proto.UpgradeResponse, string) {
 	resp, err := cli.ContainerCreate(
 		context.Background(),
 		&container.Config{
-			Cmd:          []string{"upgrade"},
-			Image:        req.ImageName,
+			Cmd:   []string{"upgrade"},
+			Image: req.ImageName,
 		},
 		&container.HostConfig{},
 		&network.NetworkingConfig{},

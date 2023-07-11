@@ -54,6 +54,10 @@ func parseHandshakeParameters(params string) (*HandshakeParameters, error) {
 		return nil, err
 	}
 
+	if len(uuid) == 0 {
+		return nil, fmt.Errorf("UUID must not be empty")
+	}
+
 	return &HandshakeParameters{
 		expectedFingerprint: fingerprint,
 		psk:                 psk,
@@ -153,7 +157,28 @@ func doHandshake(handshakeParams string, serverCert tls.Certificate) error {
 		},
 	}
 
+	// Shutdown any other handshake listener
+	_, _ = http.Post("http://127.0.0.1:7003/cancel", "text/html", nil)
+
 	l, err := tls.Listen("tcp", "0.0.0.0:7002", &config)
+
+	if err != nil {
+		return err
+	}
+
+	var srv http.Server
+	srv.Addr = "127.0.0.1:7003"
+	http.HandleFunc("/cancel", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "POST" {
+			log.Print("Another handshake was started, exiting...")
+			l.Close()
+			srv.Close()
+			w.WriteHeader(200)
+		}
+		w.WriteHeader(405)
+	})
+
+	go srv.ListenAndServe()
 
 	if err != nil {
 		return err
@@ -173,7 +198,7 @@ func doHandshake(handshakeParams string, serverCert tls.Certificate) error {
 		err = tlsconn.Handshake()
 
 		if err != nil {
-			log.Print(err)
+			log.Print("Handshake failed: ", err)
 			continue
 		}
 
@@ -227,7 +252,7 @@ func doHandshake(handshakeParams string, serverCert tls.Certificate) error {
 		_, err = http.Post("http://127.0.0.1:7000/reloadClientCert", "text/html", nil)
 
 		if err != nil {
-			log.Print(err)
+			log.Print("Post failed: ", err)
 		}
 
 		conn.Write(auth)

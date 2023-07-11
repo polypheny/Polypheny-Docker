@@ -6,6 +6,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"net/http"
@@ -23,7 +24,7 @@ func checkVersion(client *PolyphenyDockerClient, req *proto.VersionRequest) (*pr
 	uuid, err := client.GetHostId()
 
 	if err != nil {
-		log.Print(err)
+		log.Print("GetHostId: ", err)
 		return nil, false
 	}
 
@@ -38,7 +39,7 @@ func handleConnection(client *PolyphenyDockerClient, br *bufio.Reader, conn net.
 	err := protodelim.UnmarshalFrom(br, req)
 
 	if err != nil {
-		log.Print(err)
+		log.Print("Unmarshal first message: ", err)
 		return
 	}
 
@@ -49,8 +50,8 @@ func handleConnection(client *PolyphenyDockerClient, br *bufio.Reader, conn net.
 		resp.InnerMessage = &proto.Response_Version{r}
 		_, err = protodelim.MarshalTo(conn, resp)
 
-		if err != nil{
-			log.Print(err)
+		if err != nil {
+			log.Print("Marshal version message: ", err)
 			return
 		}
 
@@ -64,8 +65,8 @@ func handleConnection(client *PolyphenyDockerClient, br *bufio.Reader, conn net.
 		resp.InnerMessage = &proto.Response_Upgrade{r}
 		_, err = protodelim.MarshalTo(conn, resp)
 
-		if err != nil{
-			log.Print(err)
+		if err != nil {
+			log.Print("Marshal upgrade message: ", err)
 			return
 		}
 
@@ -83,7 +84,9 @@ func handleConnection(client *PolyphenyDockerClient, br *bufio.Reader, conn net.
 		err = protodelim.UnmarshalFrom(br, req)
 
 		if err != nil {
-			log.Print(err)
+			if err != io.EOF {
+				log.Print("Unmarshal: ", err)
+			}
 			break
 		}
 
@@ -148,7 +151,7 @@ func handleConnection(client *PolyphenyDockerClient, br *bufio.Reader, conn net.
 		_, err = protodelim.MarshalTo(conn, resp)
 
 		if err != nil {
-			log.Print(err)
+			log.Print("Marshal response: ", err)
 			break
 		}
 	}
@@ -217,7 +220,7 @@ func server(cc tls.Certificate) {
 		conn, err := l.Accept()
 
 		if err != nil {
-			log.Print(err)
+			log.Print("Accept: ", err)
 			continue
 		}
 
@@ -225,7 +228,7 @@ func server(cc tls.Certificate) {
 		err = tlsconn.Handshake()
 
 		if err != nil {
-			log.Print(err)
+			log.Print("Handshake: ", err)
 			continue
 		}
 
@@ -234,7 +237,7 @@ func server(cc tls.Certificate) {
 		client, err := NewWithUUID(c.Subject.CommonName)
 
 		if err != nil {
-			log.Print(err)
+			log.Print("NewWithUUID: ", err)
 			continue
 		}
 
