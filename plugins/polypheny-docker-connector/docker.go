@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"log"
 	"strconv"
 	"strings"
 
@@ -201,7 +200,7 @@ func (cli *PolyphenyDockerClient) getPortMappings(uuid string) *proto.PortMapOrE
 		for _, binding := range v {
 			port, err := strconv.ParseUint(binding.HostPort, 10, 16)
 			if err != nil {
-				log.Fatal(err)
+				return &proto.PortMapOrError{Result: &proto.PortMapOrError_Error{Error: err.Error()}}
 			}
 			bindings = append(bindings, &proto.PortBinding{HostIp: binding.HostIP, HostPort: uint32(port)})
 		}

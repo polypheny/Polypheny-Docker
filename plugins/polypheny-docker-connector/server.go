@@ -76,7 +76,7 @@ func handleConnection(client *PolyphenyDockerClient, br *bufio.Reader, conn net.
 		return
 
 	default:
-		log.Print("Expected either a version or a upgrade as first message.  Aborting")
+		log.Print("First message must either be a version or a update")
 		return
 	}
 
@@ -93,11 +93,11 @@ func handleConnection(client *PolyphenyDockerClient, br *bufio.Reader, conn net.
 		resp = &proto.Response{MessageId: req.MessageId}
 		switch m := req.InnerMessage.(type) {
 		case *proto.Request_Version:
-			log.Print("Unexpected version message: First message must either be a version or a update")
+			log.Print("Unexpected version message: version can only appear as first message")
 			break
 
 		case *proto.Request_Upgrade:
-			log.Print("Unexpected update message: First message must either be a version or a update")
+			log.Print("Unexpected update message: update can only appear as first message")
 			break
 
 		case *proto.Request_CreateContainer:

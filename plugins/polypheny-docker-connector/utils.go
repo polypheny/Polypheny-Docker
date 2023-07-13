@@ -82,11 +82,11 @@ func loadDecodePem(filename string, description string) ([]byte, error) {
 	return block.Bytes, nil
 }
 
-func generateAndSaveKeypair() {
+func generateAndSaveKeypair() error {
 	pk, sk, err := ed25519.GenerateKey(rand.Reader)
 
 	if err != nil {
-		log.Fatal("Error generating key: ", err)
+		return err
 	}
 
 	crt := x509.Certificate{
@@ -103,20 +103,22 @@ func generateAndSaveKeypair() {
 	der, err := x509.CreateCertificate(rand.Reader, &crt, &crt, pk, sk)
 
 	if err != nil {
-		log.Fatal(err)
+		return fmt.Errorf("Creating certificate: ", err);
 	}
 
 	err = saveEncodePem(keyFile, "PRIVATE KEY", os.O_EXCL, derkey)
 
 	if err != nil {
-		log.Fatal(err)
+		return fmt.Errorf("Saving key: ", err);
 	}
 
 	err = saveEncodePem(certFile, "CERTIFICATE", os.O_EXCL, der)
 
 	if err != nil {
-		log.Fatal(err)
+		return fmt.Errorf("Saving certificate: ", err);
 	}
+
+	return nil
 }
 
 func loadKeyPair() (*tls.Certificate, error) {
@@ -152,7 +154,10 @@ func generateOrLoadKeypair() (*tls.Certificate, error) {
 		if !errors.Is(err, fs.ErrNotExist) {
 			return nil, err
 		}
-		generateAndSaveKeypair()
+		err = generateAndSaveKeypair()
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	return loadKeyPair()
@@ -167,16 +172,16 @@ func checkAndCacheParameters(params string) bool {
 	if err != nil {
 		err = saveToFile(paramCacheFile, newParams[:])
 		if err != nil {
-			log.Fatal(err)
+			log.Print(err)
 		}
 		return false
 	}
 
-	// This can only happen if we start a new container with an old volume
+	// This can only happen if we create a new container with an old volume
 	if !hmac.Equal(old, newParams[:]) {
 		err = saveToFile(paramCacheFile, newParams[:])
 		if err != nil {
-			log.Fatal(err)
+			log.Print(err)
 		}
 		return false
 	}
