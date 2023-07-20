@@ -46,7 +46,7 @@ func main() {
 			log.Fatal(err)
 		}
 
-		err := doHandshake(os.Args[2], *cc)
+		err = doHandshake(os.Args[2], *cc)
 
 		if err != nil {
 			log.Fatal(err)
