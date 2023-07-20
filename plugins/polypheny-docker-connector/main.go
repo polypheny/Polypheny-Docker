@@ -8,7 +8,6 @@ import (
 )
 
 func main() {
-	log.Print(os.Args)
 	if len(os.Args) < 2 {
 		fmt.Fprintf(os.Stderr, "usage: %s command args...\n", os.Args[0])
 		os.Exit(1)

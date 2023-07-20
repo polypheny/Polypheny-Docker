@@ -59,6 +59,24 @@ func pullImage(cli *client.Client, imageName string) error {
 	return nil
 }
 
+func hasImageLocally(cli *client.Client, imageName string) bool {
+	summary, err := cli.ImageList(context.Background(), types.ImageListOptions{All: true})
+
+	if err != nil {
+		return false
+	}
+
+	for _, image := range summary {
+		for _, tag := range image.RepoTags {
+			if tag == imageName {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
 func (cli *PolyphenyDockerClient) CreateContainer(req *proto.CreateContainerRequest) *proto.CreateContainerResponse {
 
 	if !strings.HasPrefix(req.ContainerName, fmt.Sprintf("polypheny_%s_", cli.uuid)) {
@@ -67,7 +85,7 @@ func (cli *PolyphenyDockerClient) CreateContainer(req *proto.CreateContainerRequ
 
 	err := pullImage(cli.Client, req.ImageName)
 
-	if err != nil {
+	if err != nil && !hasImageLocally(cli.Client, req.ImageName) {
 		return &proto.CreateContainerResponse{Error: err.Error()}
 	}
 
