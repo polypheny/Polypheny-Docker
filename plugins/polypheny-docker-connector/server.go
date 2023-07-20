@@ -5,8 +5,10 @@ import (
 	"bytes"
 	"crypto/tls"
 	"crypto/x509"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log"
 	"net"
 	"net/http"
@@ -164,7 +166,11 @@ func updateClientCert() {
 	cert, err := loadDecodePem(clientCertFile, "CERTIFICATE")
 
 	if err != nil {
-		log.Printf("Failed to load client certificate: %s", err.Error())
+		if errors.Is(err, fs.ErrNotExist) {
+			log.Print("No client certificate yet")
+		} else {
+			log.Printf("Failed to load client certificate: %s", err.Error())
+		}
 		return
 	}
 

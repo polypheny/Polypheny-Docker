@@ -23,6 +23,7 @@ const keyFile = "/data/key.pem"
 const certFile = "/data/cert.pem"
 const clientCertFile = "/data/client.pem"
 const paramCacheFile = "/data/param_cache"
+const readyFile = "/data/ready"
 
 func saveToFile(filename string, data []byte) error {
 	f, err := os.OpenFile(filename, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0600)
@@ -121,7 +122,7 @@ func generateAndSaveKeypair() error {
 	return nil
 }
 
-func loadKeyPair() (*tls.Certificate, error) {
+func loadKeypair() (*tls.Certificate, error) {
 	keyPem, err := loadFile(keyFile)
 
 	if err != nil {
@@ -160,7 +161,24 @@ func generateOrLoadKeypair() (*tls.Certificate, error) {
 		}
 	}
 
-	return loadKeyPair()
+	return loadKeypair()
+}
+
+func waitForKeypair() (*tls.Certificate, error) {
+	for {
+		_, err := os.Open(readyFile)
+
+		if err != nil {
+			if errors.Is(err, fs.ErrNotExist) {
+				time.Sleep(1 * time.Second)
+				continue
+			}
+			return nil, err
+		}
+		break
+	}
+
+	return loadKeypair()
 }
 
 // returns true if the server was started with the same parameters before

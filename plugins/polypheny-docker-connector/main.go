@@ -14,9 +14,15 @@ func main() {
 		os.Exit(1)
 	}
 
-	cc, err := generateOrLoadKeypair()
-
 	if os.Args[1] == "server" {
+		cc, err := generateOrLoadKeypair()
+
+		if err != nil {
+			log.Fatal(err)
+		}
+
+		saveToFile(readyFile, []byte{})
+
 		if len(os.Args) == 3 && !checkAndCacheParameters(os.Args[2]) {
 			log.Print("Starting handshake process")
 			cmd := exec.Command(os.Args[0], "handshake", os.Args[2])
@@ -33,6 +39,8 @@ func main() {
 			fmt.Fprintf(os.Stderr, "usage: %s handshake parameters\n", os.Args[0])
 			os.Exit(1)
 		}
+
+		cc, err := waitForKeypair()
 
 		if err != nil {
 			log.Fatal(err)
