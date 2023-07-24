@@ -186,7 +186,7 @@ func server(cc tls.Certificate) {
 		updateClientCert()
 	})
 
-	go http.ListenAndServe("127.0.0.1:7000", nil)
+	go http.ListenAndServe("127.0.0.1:7101", nil)
 
 	updateClientCert()
 
@@ -214,6 +214,8 @@ func server(cc tls.Certificate) {
 			return fmt.Errorf("Invalid certificate")
 		},
 	}
+
+	go proxy_server(&config)
 
 	log.Print("Starting TLS Server on 0.0.0.0:7001")
 	l, err := tls.Listen("tcp", "0.0.0.0:7001", &config)
@@ -244,6 +246,7 @@ func server(cc tls.Certificate) {
 
 		if err != nil {
 			log.Print("NewWithUUID: ", err)
+			conn.Close()
 			continue
 		}
 

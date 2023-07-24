@@ -18,6 +18,7 @@ import (
 type PolyphenyDockerClient struct {
 	*client.Client
 	uuid string
+	internal string
 }
 
 func NewWithUUID(uuid string) (*PolyphenyDockerClient, error) {
@@ -27,7 +28,58 @@ func NewWithUUID(uuid string) (*PolyphenyDockerClient, error) {
 		return nil, err
 	}
 
-	return &PolyphenyDockerClient{Client: cli, uuid: uuid}, nil
+	networks, err := cli.NetworkList(context.Background(), types.NetworkListOptions{})
+
+	if err != nil {
+		return nil, err
+	}
+
+	internal := ""
+	for _, network := range networks {
+		if network.Name == "polypheny-internal" {
+			internal = network.ID
+		}
+	}
+
+	if internal == "" {
+		resp, err := cli.NetworkCreate(context.Background(), "polypheny-internal", types.NetworkCreate{CheckDuplicate: true})
+		if err != nil {
+			return nil, err
+		}
+		internal = resp.ID
+	}
+
+	list, err := cli.ContainerList(context.Background(), types.ContainerListOptions{All: true})
+
+	if err != nil {
+		return nil, err
+	}
+
+	me := ""
+	for _, container := range list {
+		for _, name := range container.Names {
+			if name == "/polypheny-docker-connector" {
+				me = container.ID
+				break
+			}
+		}
+		if me != "" {
+			break
+		}
+	}
+
+	if me == "" {
+		return nil, fmt.Errorf("Cannot find myself")
+	}
+
+	err = cli.NetworkConnect(context.Background(), internal, me, &network.EndpointSettings{})
+
+	// Yes it is hacky to compare an error like that, but it is the best the API offers
+	if err != nil && err.Error() != "Error response from daemon: endpoint with name polypheny-docker-connector already exists in network polypheny-internal" {
+		return nil, err
+	}
+
+	return &PolyphenyDockerClient{Client: cli, uuid: uuid, internal: internal}, nil
 }
 
 func (cli *PolyphenyDockerClient) GetHostId() (string, error) {
@@ -39,6 +91,29 @@ func (cli *PolyphenyDockerClient) GetHostId() (string, error) {
 
 	return info.ID, nil
 }
+
+func (cli *PolyphenyDockerClient) GetInternalIP(uuid string) (string, error) {
+	container, err := cli.ContainerInspect(context.Background(), uuid)
+
+	if err != nil {
+		return "", err
+	}
+
+	ip := ""
+
+	for k, settings := range container.NetworkSettings.Networks {
+		if k == "polypheny-internal" {
+			ip = settings.IPAddress
+		}
+	}
+
+	if ip == "" {
+		return "", fmt.Errorf("Unable to find IP address")
+	}
+
+	return ip, nil
+}
+
 
 func pullImage(cli *client.Client, imageName string) error {
 	rc, err := cli.ImagePull(context.Background(), imageName, types.ImagePullOptions{})
@@ -111,6 +186,9 @@ func (cli *PolyphenyDockerClient) CreateContainer(req *proto.CreateContainerRequ
 		env = append(env, fmt.Sprintf("%s=%s", k, v))
 	}
 
+	n := make(map[string]*network.EndpointSettings)
+	n[cli.internal] = &network.EndpointSettings{}
+
 	resp, err := cli.ContainerCreate(
 		context.Background(),
 		&container.Config{
@@ -123,7 +201,7 @@ func (cli *PolyphenyDockerClient) CreateContainer(req *proto.CreateContainerRequ
 			Binds:        req.Volumes.Strings,
 			PortBindings: ports2,
 		},
-		&network.NetworkingConfig{},
+		&network.NetworkingConfig{EndpointsConfig: n},
 		nil,
 		req.ContainerName,
 	)

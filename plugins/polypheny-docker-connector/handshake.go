@@ -158,7 +158,7 @@ func doHandshake(handshakeParams string, serverCert tls.Certificate) error {
 	}
 
 	// Shutdown any other handshake listener
-	_, _ = http.Post("http://127.0.0.1:7003/cancel", "text/html", nil)
+	_, _ = http.Post("http://127.0.0.1:7102/cancel", "text/html", nil)
 
 	l, err := tls.Listen("tcp", "0.0.0.0:7002", &config)
 
@@ -167,7 +167,7 @@ func doHandshake(handshakeParams string, serverCert tls.Certificate) error {
 	}
 
 	var srv http.Server
-	srv.Addr = "127.0.0.1:7003"
+	srv.Addr = "127.0.0.1:7102"
 	http.HandleFunc("/cancel", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == "POST" {
 			log.Print("Another handshake was started, exiting...")
@@ -249,7 +249,7 @@ func doHandshake(handshakeParams string, serverCert tls.Certificate) error {
 		* when the client will connect.  In the initial run the main
 		* process will not listen yet and just wait for us to finish.
 		 */
-		_, err = http.Post("http://127.0.0.1:7000/reloadClientCert", "text/html", nil)
+		_, err = http.Post("http://127.0.0.1:7101/reloadClientCert", "text/html", nil)
 
 		if err != nil {
 			log.Print("Post failed: ", err)
