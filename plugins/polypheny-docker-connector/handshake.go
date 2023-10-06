@@ -124,7 +124,7 @@ func computeAuthenticationValueV1(psk []byte, uuid []byte, channelBinding []byte
 	return authValue, nil
 }
 
-func doHandshake(handshakeParams string, serverCert tls.Certificate) error {
+func doHandshake(handshakeParams string, serverCert tls.Certificate, clientCertFile string) error {
 	params, err := parseHandshakeParameters(handshakeParams)
 
 	if err != nil {

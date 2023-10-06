@@ -2,17 +2,11 @@ package main
 
 import (
 	"bufio"
-	"bytes"
 	"crypto/tls"
-	"crypto/x509"
-	"errors"
-	"fmt"
 	"io"
-	"io/fs"
 	"log"
 	"net"
 	"net/http"
-	"sync"
 
 	"google.golang.org/protobuf/encoding/protodelim"
 	"main/proto"
@@ -159,66 +153,28 @@ func handleConnection(client *PolyphenyDockerClient, br *bufio.Reader, conn net.
 	}
 }
 
-var clientCertLock sync.Mutex
-var clientCert []byte
-
-func updateClientCert() {
-	cert, err := loadDecodePem(clientCertFile, "CERTIFICATE")
-
-	if err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			log.Print("No client certificate yet")
-		} else {
-			log.Printf("Failed to load client certificate: %s", err.Error())
-		}
-		return
-	}
-
-	if cert != nil && len(cert) > 0 {
-		clientCertLock.Lock()
-		clientCert = cert
-		clientCertLock.Unlock()
-	}
-}
-
-func server(cc tls.Certificate) {
+func server(cc tls.Certificate, clientCertFile string) {
+	clientCert := newClientCertificate()
 	http.HandleFunc("/reloadClientCert", func(w http.ResponseWriter, r *http.Request) {
-		updateClientCert()
+		clientCert.updateFromFile(clientCertFile)
 	})
 
 	go http.ListenAndServe("127.0.0.1:7101", nil)
 
-	updateClientCert()
+	clientCert.updateFromFile(clientCertFile)
 
 	config := tls.Config{
 		ClientAuth:             tls.RequireAnyClientCert,
 		Certificates:           []tls.Certificate{cc},
 		SessionTicketsDisabled: true,
 		MinVersion:             tls.VersionTLS13,
-		VerifyPeerCertificate: func(rawCerts [][]byte, verifiedChains [][]*x509.Certificate) error {
-			if verifiedChains != nil {
-				return fmt.Errorf("Expected verifiedChains to be nil")
-			}
-
-			if len(rawCerts) != 1 {
-				return fmt.Errorf("Expected exactly one client certificate")
-			}
-
-			clientCertLock.Lock()
-			defer clientCertLock.Unlock()
-
-			if clientCert != nil && len(clientCert) > 0 && bytes.Equal(clientCert, rawCerts[0]) {
-				return nil
-			}
-
-			return fmt.Errorf("Invalid certificate")
-		},
+		VerifyPeerCertificate:  clientCert.verifier(),
 	}
-
-	go proxy_server(&config)
 
 	log.Print("Starting TLS Server on 0.0.0.0:7001")
 	l, err := tls.Listen("tcp", "0.0.0.0:7001", &config)
+
+	go proxy_server(cc, clientCert)
 
 	if err != nil {
 		log.Fatal(err)

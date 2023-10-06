@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/ed25519"
 	"crypto/hmac"
 	"crypto/rand"
@@ -16,14 +17,11 @@ import (
 	"log"
 	"math/big"
 	"os"
+	"sync"
 	"time"
 )
 
-const keyFile = "/data/key.pem"
-const certFile = "/data/cert.pem"
-const clientCertFile = "/data/client.pem"
 const paramCacheFile = "/data/param_cache"
-const readyFile = "/data/ready"
 
 func saveToFile(filename string, data []byte) error {
 	f, err := os.OpenFile(filename, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0600)
@@ -83,7 +81,7 @@ func loadDecodePem(filename string, description string) ([]byte, error) {
 	return block.Bytes, nil
 }
 
-func generateAndSaveKeypair() error {
+func generateAndSaveKeypair(certFile string, keyFile string) error {
 	pk, sk, err := ed25519.GenerateKey(rand.Reader)
 
 	if err != nil {
@@ -104,25 +102,25 @@ func generateAndSaveKeypair() error {
 	der, err := x509.CreateCertificate(rand.Reader, &crt, &crt, pk, sk)
 
 	if err != nil {
-		return fmt.Errorf("Creating certificate: ", err);
+		return fmt.Errorf("Creating certificate: ", err)
 	}
 
 	err = saveEncodePem(keyFile, "PRIVATE KEY", os.O_EXCL, derkey)
 
 	if err != nil {
-		return fmt.Errorf("Saving key: ", err);
+		return fmt.Errorf("Saving key: ", err)
 	}
 
 	err = saveEncodePem(certFile, "CERTIFICATE", os.O_EXCL, der)
 
 	if err != nil {
-		return fmt.Errorf("Saving certificate: ", err);
+		return fmt.Errorf("Saving certificate: ", err)
 	}
 
 	return nil
 }
 
-func loadKeypair() (*tls.Certificate, error) {
+func loadKeypair(certFile string, keyFile string) (*tls.Certificate, error) {
 	keyPem, err := loadFile(keyFile)
 
 	if err != nil {
@@ -144,7 +142,7 @@ func loadKeypair() (*tls.Certificate, error) {
 	return &cc, nil
 }
 
-func generateOrLoadKeypair() (*tls.Certificate, error) {
+func generateOrLoadKeypair(certFile string, keyFile string) (*tls.Certificate, error) {
 	// We check for the keyFile to know if we have to generate a keypair.
 	// generateAndSaveKeypair uses O_EXCL to create the file, so even when
 	// two processes should call the function, one will fail.  Because of
@@ -155,16 +153,16 @@ func generateOrLoadKeypair() (*tls.Certificate, error) {
 		if !errors.Is(err, fs.ErrNotExist) {
 			return nil, err
 		}
-		err = generateAndSaveKeypair()
+		err = generateAndSaveKeypair(certFile, keyFile)
 		if err != nil {
 			return nil, err
 		}
 	}
 
-	return loadKeypair()
+	return loadKeypair(certFile, keyFile)
 }
 
-func waitForKeypair() (*tls.Certificate, error) {
+func waitForKeypair(certFile string, keyFile string, readyFile string) (*tls.Certificate, error) {
 	for {
 		_, err := os.Open(readyFile)
 
@@ -178,7 +176,7 @@ func waitForKeypair() (*tls.Certificate, error) {
 		break
 	}
 
-	return loadKeypair()
+	return loadKeypair(certFile, keyFile)
 }
 
 // returns true if the server was started with the same parameters before
@@ -205,4 +203,57 @@ func checkAndCacheParameters(params string) bool {
 	}
 
 	return true
+}
+
+type clientCertificate struct {
+	clientCert []byte
+	lock       sync.Mutex
+}
+
+func newClientCertificate() *clientCertificate {
+	return &clientCertificate{}
+}
+
+func (c *clientCertificate) updateFromFile(filename string) {
+	cert, err := loadDecodePem(filename, "CERTIFICATE")
+
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			log.Print("No client certificate yet")
+		} else {
+			log.Printf("Failed to load client certificate: %s", err.Error())
+		}
+		return
+	}
+
+	c.update(cert)
+}
+
+func (c *clientCertificate) update(newCert []byte) {
+	if newCert != nil && len(newCert) > 0 {
+		c.lock.Lock()
+		c.clientCert = newCert
+		c.lock.Unlock()
+	}
+}
+
+func (c *clientCertificate) verifier() func([][]byte, [][]*x509.Certificate) error {
+	return func(rawCerts [][]byte, verifiedChains [][]*x509.Certificate) error {
+		if verifiedChains != nil {
+			return fmt.Errorf("Expected verifiedChains to be nil")
+		}
+
+		if len(rawCerts) != 1 {
+			return fmt.Errorf("Expected exactly one client certificate")
+		}
+
+		c.lock.Lock()
+		defer c.lock.Unlock()
+
+		if c.clientCert != nil && len(c.clientCert) > 0 && bytes.Equal(c.clientCert, rawCerts[0]) {
+			return nil
+		}
+
+		return fmt.Errorf("Invalid certificate")
+	}
 }

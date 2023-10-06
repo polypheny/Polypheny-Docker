@@ -28,10 +28,18 @@ func read_conn_string(conn net.Conn) (string, error) {
 	return string(connline), nil
 }
 
-func proxy_server(config *tls.Config) {
+func proxy_server(cc tls.Certificate, proxyClientCert *clientCertificate) {
 	log.SetPrefix("Proxy Server: ")
 
-	l, err := tls.Listen("tcp", "0.0.0.0:7003", config)
+	config := tls.Config{
+		ClientAuth:             tls.RequireAnyClientCert,
+		Certificates:           []tls.Certificate{cc},
+		SessionTicketsDisabled: true,
+		MinVersion:             tls.VersionTLS13,
+		VerifyPeerCertificate:  proxyClientCert.verifier(),
+	}
+
+	l, err := tls.Listen("tcp", "0.0.0.0:7003", &config)
 
 	if err != nil {
 		log.Fatal(err)

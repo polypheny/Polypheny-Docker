@@ -13,8 +13,13 @@ func main() {
 		os.Exit(1)
 	}
 
+	const keyFile = "/data/key.pem"
+	const certFile = "/data/cert.pem"
+	const clientCertFile = "/data/client.pem"
+	const readyFile = "/data/ready"
+
 	if os.Args[1] == "server" {
-		cc, err := generateOrLoadKeypair()
+		cc, err := generateOrLoadKeypair(certFile, keyFile)
 
 		if err != nil {
 			log.Fatal(err)
@@ -32,20 +37,20 @@ func main() {
 			}
 		}
 
-		server(*cc)
+		server(*cc, clientCertFile)
 	} else if os.Args[1] == "handshake" {
 		if len(os.Args) != 3 {
 			fmt.Fprintf(os.Stderr, "usage: %s handshake parameters\n", os.Args[0])
 			os.Exit(1)
 		}
 
-		cc, err := waitForKeypair()
+		cc, err := waitForKeypair(certFile, keyFile, readyFile)
 
 		if err != nil {
 			log.Fatal(err)
 		}
 
-		err = doHandshake(os.Args[2], *cc)
+		err = doHandshake(os.Args[2], *cc, clientCertFile)
 
 		if err != nil {
 			log.Fatal(err)
