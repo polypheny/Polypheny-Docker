@@ -1,10 +1,12 @@
 package main
 
 import (
+	"context"
 	"crypto/tls"
 	"log"
 	"net"
 	"strings"
+	"time"
 )
 
 func read_conn_string(conn net.Conn) (string, error) {
@@ -55,7 +57,9 @@ func proxy_server(cc tls.Certificate, proxyClientCert *clientCertificate) {
 		}
 
 		tlsconn := conn.(*tls.Conn)
-		err = tlsconn.Handshake()
+
+		ctx, _ := context.WithTimeout(context.Background(), 500*time.Millisecond)
+		err = tlsconn.HandshakeContext(ctx)
 
 		if err != nil {
 			log.Print("Handshake: ", err)
@@ -92,7 +96,7 @@ func proxy_server(cc tls.Certificate, proxyClientCert *clientCertificate) {
 			continue
 		}
 
-		dc, err := net.Dial("tcp", ip + ":" + port)
+		dc, err := net.Dial("tcp", ip+":"+port)
 
 		if err != nil {
 			log.Print(err)

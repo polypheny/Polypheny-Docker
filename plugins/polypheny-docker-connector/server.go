@@ -2,11 +2,13 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"crypto/tls"
 	"io"
 	"log"
 	"net"
 	"net/http"
+	"time"
 
 	"google.golang.org/protobuf/encoding/protodelim"
 	"main/proto"
@@ -189,7 +191,9 @@ func server(cc tls.Certificate, clientCertFile string) {
 		}
 
 		tlsconn := conn.(*tls.Conn)
-		err = tlsconn.Handshake()
+
+		ctx, _ := context.WithTimeout(context.Background(), 500*time.Millisecond)
+		err = tlsconn.HandshakeContext(ctx)
 
 		if err != nil {
 			log.Print("Handshake: ", err)
