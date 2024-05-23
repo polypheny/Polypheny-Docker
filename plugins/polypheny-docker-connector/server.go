@@ -155,15 +155,15 @@ func handleConnection(client *PolyphenyDockerClient, br *bufio.Reader, conn net.
 	}
 }
 
-func server(cc tls.Certificate, clientCertFile string) {
-	clientCert := newClientCertificate()
+func server(cc tls.Certificate, clientCertsDir string) {
+	clientCert := newClientCertificate(clientCertsDir)
 	http.HandleFunc("/reloadClientCert", func(w http.ResponseWriter, r *http.Request) {
-		clientCert.updateFromFile(clientCertFile)
+		clientCert.update()
 	})
 
 	go http.ListenAndServe("127.0.0.1:7101", nil)
 
-	clientCert.updateFromFile(clientCertFile)
+	clientCert.update()
 
 	config := tls.Config{
 		ClientAuth:             tls.RequireAnyClientCert,

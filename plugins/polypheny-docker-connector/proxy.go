@@ -30,7 +30,7 @@ func read_conn_string(conn net.Conn) (string, error) {
 	return string(connline), nil
 }
 
-func proxy_server(cc tls.Certificate, proxyClientCert *clientCertificate) {
+func proxy_server(cc tls.Certificate, proxyClientCert *clientCertificates) {
 	config := tls.Config{
 		ClientAuth:             tls.RequireAnyClientCert,
 		Certificates:           []tls.Certificate{cc},

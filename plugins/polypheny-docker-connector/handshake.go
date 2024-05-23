@@ -124,7 +124,29 @@ func computeAuthenticationValueV1(psk []byte, uuid []byte, channelBinding []byte
 	return authValue, nil
 }
 
-func doHandshake(handshakeParams string, serverCert tls.Certificate, clientCertFile string) error {
+func saveCertificate(uuid, raw []byte, clientCertsDir, tmpDir string) error {
+	filename := base64.StdEncoding.EncodeToString(uuid)
+
+	file, err := os.CreateTemp(tmpDir, "temp-client-cert-*")
+
+	if err != nil {
+		return err
+	}
+
+	defer os.Remove(file.Name())
+
+	err = saveEncodePemFile(file, "CERTIFICATE", raw)
+
+	if err != nil {
+		return err
+	}
+
+	err = os.Rename(file.Name(), fmt.Sprintf("%s/client-%s.cert", clientCertsDir, filename))
+
+	return err
+}
+
+func doHandshake(handshakeParams string, serverCert tls.Certificate, clientCertsDir string, tmpDir string) error {
 	params, err := parseHandshakeParameters(handshakeParams)
 
 	if err != nil {
@@ -224,7 +246,7 @@ func doHandshake(handshakeParams string, serverCert tls.Certificate, clientCertF
 			log.Fatal("Invalid UUID in certificate")
 		}
 
-		err = saveEncodePem(clientCertFile, "CERTIFICATE", os.O_TRUNC, c.Raw)
+		err = saveCertificate(params.uuid, c.Raw, clientCertsDir, tmpDir)
 
 		if err != nil {
 			return err

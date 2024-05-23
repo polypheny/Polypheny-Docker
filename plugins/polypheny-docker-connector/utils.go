@@ -17,6 +17,8 @@ import (
 	"log"
 	"math/big"
 	"os"
+	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 )
@@ -35,6 +37,12 @@ func saveToFile(filename string, data []byte) error {
 	return err
 }
 
+func saveEncodePemFile(f *os.File, description string, data []byte) error {
+	pemdata := pem.EncodeToMemory(&pem.Block{Type: description, Bytes: data})
+	_, err := f.Write(pemdata)
+	return err
+}
+
 func saveEncodePem(filename string, description string, extraFlags int, data []byte) error {
 	f, err := os.OpenFile(filename, os.O_CREATE|os.O_WRONLY|extraFlags, 0600)
 
@@ -42,11 +50,9 @@ func saveEncodePem(filename string, description string, extraFlags int, data []b
 		return err
 	}
 
-	pemdata := pem.EncodeToMemory(&pem.Block{Type: description, Bytes: data})
-	f.Write(pemdata)
-	f.Close()
+	defer f.Close()
 
-	return nil
+	return saveEncodePemFile(f, description, data)
 }
 
 func loadFile(filename string) ([]byte, error) {
@@ -205,39 +211,50 @@ func checkAndCacheParameters(params string) bool {
 	return true
 }
 
-type clientCertificate struct {
-	clientCert []byte
-	lock       sync.Mutex
+type clientCertificate []byte
+
+type clientCertificates struct {
+	clientCerts    []clientCertificate
+	lock           sync.Mutex
+	clientCertsDir string
 }
 
-func newClientCertificate() *clientCertificate {
-	return &clientCertificate{}
+func newClientCertificate(clientCertsDir string) *clientCertificates {
+	return &clientCertificates{clientCertsDir: clientCertsDir}
 }
 
-func (c *clientCertificate) updateFromFile(filename string) {
-	cert, err := loadDecodePem(filename, "CERTIFICATE")
+func (c *clientCertificates) update() {
+	clientCerts := make([]clientCertificate, 0)
+
+	entries, err := fs.ReadDir(os.DirFS(filepath.Dir(c.clientCertsDir)), filepath.Base(c.clientCertsDir))
 
 	if err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			log.Print("No client certificate yet")
-		} else {
-			log.Printf("Failed to load client certificate: %s", err.Error())
-		}
+		log.Printf("Failed to scan for client certificates: %v", err)
 		return
 	}
 
-	c.update(cert)
-}
-
-func (c *clientCertificate) update(newCert []byte) {
-	if newCert != nil && len(newCert) > 0 {
-		c.lock.Lock()
-		c.clientCert = newCert
-		c.lock.Unlock()
+	for _, entry := range entries {
+		if strings.HasPrefix(entry.Name(), "client-") && strings.HasSuffix(entry.Name(), ".cert") {
+			certFile := fmt.Sprintf("%s/%s", c.clientCertsDir, entry.Name())
+			cert, err := loadDecodePem(certFile, "CERTIFICATE")
+			if err != nil {
+				log.Printf("Could not load certificate from %s: %v", certFile, err)
+				continue
+			}
+			if cert != nil && len(cert) > 0 {
+				clientCerts = append(clientCerts, cert)
+			}
+		}
 	}
+
+	log.Printf("Loaded %d client certificates", len(clientCerts))
+
+	c.lock.Lock()
+	c.clientCerts = clientCerts
+	c.lock.Unlock()
 }
 
-func (c *clientCertificate) verifier() func([][]byte, [][]*x509.Certificate) error {
+func (c *clientCertificates) verifier() func([][]byte, [][]*x509.Certificate) error {
 	return func(rawCerts [][]byte, verifiedChains [][]*x509.Certificate) error {
 		if verifiedChains != nil {
 			return fmt.Errorf("Expected verifiedChains to be nil")
@@ -250,8 +267,10 @@ func (c *clientCertificate) verifier() func([][]byte, [][]*x509.Certificate) err
 		c.lock.Lock()
 		defer c.lock.Unlock()
 
-		if c.clientCert != nil && len(c.clientCert) > 0 && bytes.Equal(c.clientCert, rawCerts[0]) {
-			return nil
+		for _, cert := range c.clientCerts {
+			if bytes.Equal(cert, rawCerts[0]) {
+				return nil
+			}
 		}
 
 		return fmt.Errorf("Invalid certificate")

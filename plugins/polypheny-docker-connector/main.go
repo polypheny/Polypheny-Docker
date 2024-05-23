@@ -15,13 +15,26 @@ func main() {
 
 	const keyFile = "/data/key.pem"
 	const certFile = "/data/cert.pem"
-	const clientCertFile = "/data/client.pem"
+	const clientCertsDir = "/data/clients"
+	const tmpDir = "/data/tmp"
 	const readyFile = "/data/ready"
 
 	if os.Args[1] == "server" {
 		cc, err := generateOrLoadKeypair(certFile, keyFile)
 
 		if err != nil {
+			log.Fatal(err)
+		}
+
+		err = os.Mkdir(clientCertsDir, 0700)
+
+		if err != nil && !os.IsExist(err) {
+			log.Fatal(err)
+		}
+
+		err = os.Mkdir(tmpDir, 0700)
+
+		if err != nil && !os.IsExist(err) {
 			log.Fatal(err)
 		}
 
@@ -37,7 +50,7 @@ func main() {
 			}
 		}
 
-		server(*cc, clientCertFile)
+		server(*cc, clientCertsDir)
 	} else if os.Args[1] == "handshake" {
 		if len(os.Args) != 3 {
 			fmt.Fprintf(os.Stderr, "usage: %s handshake parameters\n", os.Args[0])
@@ -50,7 +63,7 @@ func main() {
 			log.Fatal(err)
 		}
 
-		err = doHandshake(os.Args[2], *cc, clientCertFile)
+		err = doHandshake(os.Args[2], *cc, clientCertsDir, tmpDir)
 
 		if err != nil {
 			log.Fatal(err)
