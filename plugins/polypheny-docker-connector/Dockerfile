@@ -8,9 +8,13 @@ RUN protoc --go_out=. docker.proto
 
 ADD docker.go handshake.go main.go server.go utils.go upgrade.go proxy.go go.mod /usr/src/polypheny-docker-connector/
 RUN go mod tidy
-RUN go build main
+# CGO_ENABLED=0 leads to a static build.  See https://stackoverflow.com/questions/33113190
+RUN CGO_ENABLED=0 go build main
+FROM scratch
+WORKDIR /
+COPY --from=0 /usr/src/polypheny-docker-connector/main /main
 EXPOSE 7001/tcp
 EXPOSE 7002/tcp
 EXPOSE 7003/tcp
-ENTRYPOINT ["./main"]
+ENTRYPOINT ["/main"]
 CMD server
