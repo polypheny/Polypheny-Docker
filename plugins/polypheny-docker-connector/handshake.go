@@ -221,7 +221,7 @@ func doHandshake(handshakeParams string, serverCert tls.Certificate, clientCertF
 		}
 
 		if c.Subject.CommonName != string(params.uuid) || strings.Contains(c.Subject.CommonName, "_") {
-			return fmt.Errorf("Invalid UUID in certificate")
+			log.Fatal("Invalid UUID in certificate")
 		}
 
 		err = saveEncodePem(clientCertFile, "CERTIFICATE", os.O_TRUNC, c.Raw)
