@@ -29,8 +29,6 @@ func read_conn_string(conn net.Conn) (string, error) {
 }
 
 func proxy_server(cc tls.Certificate, proxyClientCert *clientCertificate) {
-	log.SetPrefix("Proxy Server: ")
-
 	config := tls.Config{
 		ClientAuth:             tls.RequireAnyClientCert,
 		Certificates:           []tls.Certificate{cc},
