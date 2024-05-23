@@ -45,7 +45,7 @@ func proxy_server(cc tls.Certificate, proxyClientCert *clientCertificate) {
 		log.Fatal(err)
 	}
 
-	log.Print("Listening on 0.0.0.1:7003")
+	log.Print("Listening on 0.0.0.0:7003")
 
 	for {
 		conn, err := l.Accept()

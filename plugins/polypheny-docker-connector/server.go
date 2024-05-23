@@ -174,11 +174,11 @@ func server(cc tls.Certificate, clientCertFile string) {
 	log.Print("Starting TLS Server on 0.0.0.0:7001")
 	l, err := tls.Listen("tcp", "0.0.0.0:7001", &config)
 
-	go proxy_server(cc, clientCert)
-
 	if err != nil {
 		log.Fatal(err)
 	}
+
+	go proxy_server(cc, clientCert)
 
 	for {
 		conn, err := l.Accept()
