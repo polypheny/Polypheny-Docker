@@ -124,5 +124,5 @@ RUN set -eux \
 # from the '/_pgis_full_version.txt' file. This is for experimental and internal purposes.
     && cat /_pgis_full_version.txt
 
-COPY ./initdb-postgis.sh /docker-entrypoint-initdb.d/10_postgis.sh
-COPY ./update-postgis.sh /usr/local/bin
+COPY ./adapters/postgres/initdb-postgis.sh /docker-entrypoint-initdb.d/10_postgis.sh
+COPY ./adapters/postgres/update-postgis.sh /usr/local/bin
