@@ -6,13 +6,14 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/docker/docker/api/types"
+	"main/proto"
+
 	"github.com/docker/docker/api/types/container"
+	"github.com/docker/docker/api/types/image"
 	"github.com/docker/docker/api/types/network"
 	"github.com/docker/docker/api/types/volume"
 	"github.com/docker/docker/client"
 	"github.com/docker/go-connections/nat"
-	"main/proto"
 )
 
 type PolyphenyDockerClient struct {
@@ -28,7 +29,7 @@ func NewWithUUID(uuid string) (*PolyphenyDockerClient, error) {
 		return nil, err
 	}
 
-	networks, err := cli.NetworkList(context.Background(), types.NetworkListOptions{})
+	networks, err := cli.NetworkList(context.Background(), network.ListOptions{})
 
 	if err != nil {
 		return nil, err
@@ -42,14 +43,14 @@ func NewWithUUID(uuid string) (*PolyphenyDockerClient, error) {
 	}
 
 	if internal == "" {
-		resp, err := cli.NetworkCreate(context.Background(), "polypheny-internal", types.NetworkCreate{CheckDuplicate: true})
+		resp, err := cli.NetworkCreate(context.Background(), "polypheny-internal", network.CreateOptions{})
 		if err != nil {
 			return nil, err
 		}
 		internal = resp.ID
 	}
 
-	list, err := cli.ContainerList(context.Background(), types.ContainerListOptions{All: true})
+	list, err := cli.ContainerList(context.Background(), container.ListOptions{All: true})
 
 	if err != nil {
 		return nil, err
@@ -116,13 +117,13 @@ func (cli *PolyphenyDockerClient) GetInternalIP(uuid string) (string, error) {
 
 
 func pullImage(cli *client.Client, imageName string) error {
-	rc, err := cli.ImagePull(context.Background(), imageName, types.ImagePullOptions{})
+	rc, err := cli.ImagePull(context.Background(), imageName, image.PullOptions{})
 
 	if err != nil {
 		return err
 	}
 
-	r, err := cli.ImageLoad(context.Background(), rc, false)
+	r, err := cli.ImageLoad(context.Background(), rc)
 
 	if err != nil {
 		return err
@@ -135,7 +136,7 @@ func pullImage(cli *client.Client, imageName string) error {
 }
 
 func hasImageLocally(cli *client.Client, imageName string) bool {
-	summary, err := cli.ImageList(context.Background(), types.ImageListOptions{All: true})
+	summary, err := cli.ImageList(context.Background(), image.ListOptions{All: true})
 
 	if err != nil {
 		return false
@@ -210,7 +211,7 @@ func (cli *PolyphenyDockerClient) CreateContainer(req *proto.CreateContainerRequ
 		return &proto.CreateContainerResponse{Error: err.Error()}
 	}
 
-	err = cli.ContainerStart(context.Background(), resp.ID, types.ContainerStartOptions{})
+	err = cli.ContainerStart(context.Background(), resp.ID, container.StartOptions{})
 
 	if err != nil {
 		return &proto.CreateContainerResponse{Error: err.Error()}
@@ -220,7 +221,7 @@ func (cli *PolyphenyDockerClient) CreateContainer(req *proto.CreateContainerRequ
 }
 
 func (cli *PolyphenyDockerClient) StartContainer(req *proto.StartContainerRequest) *proto.StartContainerResponse {
-	err := cli.ContainerStart(context.Background(), req.Uuid, types.ContainerStartOptions{})
+	err := cli.ContainerStart(context.Background(), req.Uuid, container.StartOptions{})
 
 	if err != nil {
 		return &proto.StartContainerResponse{Error: err.Error()}
@@ -250,7 +251,7 @@ func (cli *PolyphenyDockerClient) StopContainer(req *proto.StopContainerRequest)
 }
 
 func (cli *PolyphenyDockerClient) DeleteContainer(req *proto.DeleteContainerRequest) *proto.DeleteContainerResponse {
-	err := cli.ContainerRemove(context.Background(), req.Uuid, types.ContainerRemoveOptions{RemoveVolumes: true, Force: true})
+	err := cli.ContainerRemove(context.Background(), req.Uuid, container.RemoveOptions{RemoveVolumes: true, Force: true})
 
 	if err != nil {
 		return &proto.DeleteContainerResponse{Error: err.Error()}
@@ -260,7 +261,7 @@ func (cli *PolyphenyDockerClient) DeleteContainer(req *proto.DeleteContainerRequ
 }
 
 func (cli *PolyphenyDockerClient) ListContainers(req *proto.ListContainersRequest) *proto.ListContainersResponse {
-	containers, err := cli.ContainerList(context.Background(), types.ContainerListOptions{All: true})
+	containers, err := cli.ContainerList(context.Background(), container.ListOptions{All: true})
 
 	if err != nil {
 		return &proto.ListContainersResponse{Error: err.Error()}
@@ -319,13 +320,13 @@ func (cli *PolyphenyDockerClient) GetPorts(req *proto.GetPortsRequest) *proto.Ge
 }
 
 func (cli *PolyphenyDockerClient) ExecuteCommand(req *proto.ExecuteCommandRequest) *proto.ExecuteCommandResponse {
-	id, err := cli.ContainerExecCreate(context.Background(), req.Uuid, types.ExecConfig{Cmd: req.Command.Strings})
+	id, err := cli.ContainerExecCreate(context.Background(), req.Uuid, container.ExecOptions{Cmd: req.Command.Strings})
 
 	if err != nil {
 		return &proto.ExecuteCommandResponse{Error: err.Error()}
 	}
 
-	err = cli.ContainerExecStart(context.Background(), id.ID, types.ExecStartCheck{})
+	err = cli.ContainerExecStart(context.Background(), id.ID, container.ExecStartOptions{})
 
 	if err != nil {
 		return &proto.ExecuteCommandResponse{Error: err.Error()}

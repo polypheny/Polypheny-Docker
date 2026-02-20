@@ -6,11 +6,12 @@ import (
 	"log"
 	"strings"
 
-	"github.com/docker/docker/api/types"
+	"main/proto"
+
 	"github.com/docker/docker/api/types/container"
+	"github.com/docker/docker/api/types/image"
 	"github.com/docker/docker/api/types/network"
 	"github.com/docker/docker/client"
-	"main/proto"
 )
 
 func getClient() (*client.Client, error) {
@@ -30,7 +31,7 @@ func getImageId(imageName string) (string, error) {
 		return "", err
 	}
 
-	summaries, err := cli.ImageList(context.Background(), types.ImageListOptions{All: true})
+	summaries, err := cli.ImageList(context.Background(), image.ListOptions{All: true})
 
 	if err != nil {
 		return "", err
@@ -54,7 +55,7 @@ func getImageIdOfContainer(containerName string) (string, error) {
 		return "", err
 	}
 
-	containers, err := cli.ContainerList(context.Background(), types.ContainerListOptions{All: true})
+	containers, err := cli.ContainerList(context.Background(), container.ListOptions{All: true})
 
 	if err != nil {
 		return "", err
@@ -111,7 +112,7 @@ func startUpgrade(uuid string) {
 		return
 	}
 
-	err = cli.ContainerStart(context.Background(), uuid, types.ContainerStartOptions{})
+	err = cli.ContainerStart(context.Background(), uuid, container.StartOptions{})
 
 	if err != nil {
 		log.Print(err)

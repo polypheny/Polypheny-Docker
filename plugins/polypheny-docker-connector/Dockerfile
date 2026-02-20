@@ -17,4 +17,4 @@ EXPOSE 7001/tcp
 EXPOSE 7002/tcp
 EXPOSE 7003/tcp
 ENTRYPOINT ["/main"]
-CMD server
+CMD ["server"]
