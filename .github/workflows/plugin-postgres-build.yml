@@ -36,12 +36,16 @@ jobs:
                 include:
                     - dockerfile: Dockerfile.base
                       image: polypheny/postgres
+                      readme: README.base.md
                     - dockerfile: Dockerfile.pgvector
                       image: polypheny/postgres-pgvector
+                      readme: README.pgvector.md
                     - dockerfile: Dockerfile.postgis
                       image: polypheny/postgres-postgis
+                      readme: README.postgis.md
                     - dockerfile: Dockerfile.full
                       image: polypheny/postgres-pgvector-postgis
+                      readme: README.full.md
         steps:
             # SETUP BUILD ENVIRONMENT
             -   id: checkout-code
@@ -85,4 +89,4 @@ jobs:
                     username: polypheny
                     password: ${{ secrets.DOCKERHUB_ACCESS_TOKEN }}
                     repository: ${{ matrix.image }}
-                    readme-filepath: ./${{ inputs.folder }}/${{ inputs.name }}/README.md
+                    readme-filepath: ./${{ inputs.folder }}/${{ inputs.name }}/${{ matrix.readme }}
