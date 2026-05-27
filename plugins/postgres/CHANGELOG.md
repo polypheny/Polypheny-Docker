@@ -6,6 +6,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 
 
-## [17-debian] - 2026-05-23
+## [1.0.0] - 2026-05-23
 ### Added
 - Initial release of PostgreSQL 17 Dockerfiles with pgvector and postgis support.
